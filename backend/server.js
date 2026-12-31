@@ -34,26 +34,26 @@ async function initializeUser() {
 // POST /api/login - public login endpoint
 app.post("/api/login", async (req, res) => {
     const { username, password } = req.body;
- 
+
     const user = users.find(u => u.username === username);
- 
+
     if (!user) {
         return res.status(401).json({
             message: "Invalid username or password"
         });
     }
- 
+
     const validPassword = await bcrypt.compare(
         password,
         user.password
     );
- 
+
     if (!validPassword) {
         return res.status(401).json({
             message: "Invalid username or password"
         });
     }
- 
+
     const token = jwt.sign(
         {
             id: user.id,
@@ -64,14 +64,13 @@ app.post("/api/login", async (req, res) => {
             expiresIn: process.env.JWT_EXPIRES_IN || "1h"
         }
     );
- 
+
     res.json({
         message: "Login successful",
         token: token,
         username: user.username
     });
 });
- 
 // JWT authentication middleware
 function verifyToken(req, res, next) {
     const authHeader = req.headers.authorization;
@@ -111,6 +110,19 @@ app.get("/api/students", verifyToken, (req, res) => {
 // POST /api/students - protected endpoint
 app.post("/api/students", verifyToken, (req, res) => {
     const { name, course } = req.body;
+    const existingStudent = students.find(
+    s =>
+        s.name.trim().toLowerCase() === name.trim().toLowerCase() &&
+        s.course.trim().toLowerCase() === course.trim().toLowerCase()
+);
+
+if (existingStudent) {
+    console.error("Duplicate student: Same name and course already exist!");
+
+    return res.status(409).json({
+        message: "A student with the same name and course already exists!"
+    });
+}
  
     if (!name || !course) {
         return res.status(400).json({
